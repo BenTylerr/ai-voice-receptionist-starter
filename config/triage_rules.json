@@ -1,0 +1,63 @@
+{
+  "version": "2.0.0",
+  "after_hours": {
+    "start_hour_utc": 22,
+    "end_hour_utc": 12,
+    "urgency_boost": 15
+  },
+  "thresholds": {
+    "emergency_dispatch": 80,
+    "priority_callback": 48,
+    "human_escalation": 40,
+    "standard_booking": 15,
+    "emergency_signal_min": 40
+  },
+  "sla_minutes": {
+    "EMERGENCY_DISPATCH": 5,
+    "PRIORITY_CALLBACK": 30,
+    "HUMAN_ESCALATION": 15,
+    "STANDARD_BOOKING": 120,
+    "SPAM_FILTER": 0
+  },
+  "emergency_keywords": {
+    "flooding": 45,
+    "burst pipe": 45,
+    "gas smell": 50,
+    "sparking": 45,
+    "no power": 35,
+    "water everywhere": 45,
+    "emergency": 35,
+    "urgent": 25,
+    "leaking badly": 40,
+    "smoke": 50
+  },
+  "booking_keywords": {
+    "schedule": 20,
+    "appointment": 20,
+    "quote": 18,
+    "estimate": 18,
+    "book": 20,
+    "maintenance": 15,
+    "inspection": 15,
+    "available": 12
+  },
+  "escalation_keywords": {
+    "speak to a manager": 35,
+    "billing dispute": 30,
+    "legal": 40,
+    "complaint": 30,
+    "cancel contract": 30,
+    "real person": 25,
+    "supervisor": 35
+  },
+  "spam_keywords": [
+    "extended car warranty",
+    "seo services",
+    "google listing",
+    "merchant cash advance",
+    "press 1 to lower",
+    "robocall",
+    "crypto investment"
+  ],
+  "booking_score_cap": 35
+}

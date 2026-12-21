@@ -1,0 +1,9 @@
+services:
+  voice-router:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      VOICE_WEBHOOK_SECRET: "change-me-in-production"
+      VOICE_LEDGER_DB: "/tmp/voice_ledger.db"
+    restart: unless-stopped

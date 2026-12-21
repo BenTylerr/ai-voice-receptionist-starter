@@ -1,118 +1,73 @@
-# AI Voice Receptionist Starter
+# AI Voice Receptionist & Dispatch Engine
 
-A small FastAPI service that sits behind a Bland AI voice receptionist. When a call ends, Bland posts the transcript to this service. The service works out what the caller wanted, scores the lead, and routes it to a CRM sync, a booking request, or a person.
+![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white) ![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white) ![Docker](https://img.shields.io/badge/Docker-ready-2496ED?logo=docker&logoColor=white) ![Tests](https://img.shields.io/badge/pytest-23%20passing-34d399) ![Open-Core](https://img.shields.io/badge/architecture-open--core-a78bfa)
 
-It is a starter, not a finished product. The CRM, calendar and notification calls are stubs that log what they would send, so you can run everything locally without accounts or keys.
-
-## What it does
-
-- Accepts Bland end of call webhooks at `POST /webhooks/bland`
-- Checks an HMAC SHA256 signature when `BLAND_WEBHOOK_SECRET` is set
-- Reads only what the caller said, so the agent's own questions do not skew intent
-- Pulls name, phone and email from the fields the agent collected, with the transcript as a fallback
-- Classifies intent: emergency, complaint, reschedule, booking, quote, billing or general
-- Scores the lead from 0 to 100 with a written reason for every point
-- Routes the call:
-  - emergencies and complaints always go to the human escalation queue
-  - qualified booking or reschedule calls become booking requests
-  - other qualified leads sync to the CRM
-  - low scoring calls go to nurture
-- Handles webhook retries safely. A repeated `call_id` returns the stored result and does not create a second CRM record or escalation
+An open-core FastAPI service that ingests AI voice receptionist webhooks, verifies HMAC-SHA256 signatures with replay protection, enforces idempotency against duplicate deliveries, runs multi-factor urgency triage, dispatches through pluggable adapters, and exposes a live Operations Console plus Prometheus metrics.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    Caller([Caller]) --> Bland[Bland AI voice agent]
-    Bland -- end of call webhook --> API[FastAPI /webhooks/bland]
-    API --> Sig{Signature valid?}
-    Sig -- no --> Reject[401 rejected]
-    Sig -- yes --> Dup{call_id seen before?}
-    Dup -- yes --> Stored[Return stored result]
-    Dup -- no --> Extract[Extract contact, intent, service, urgency]
-    Extract --> Score[Score lead 0 to 100]
-    Score --> Route{Route}
-    Route -- emergency or complaint --> Esc[Human escalation queue]
-    Route -- qualified booking --> Book[Booking request]
-    Route -- qualified lead --> CRM[CRM sync]
-    Route -- low score --> Nurture[Nurture]
-    Esc --> Store[(SQLite)]
-    Book --> Store
-    CRM --> Store
-    Nurture --> Store
+    V[Voice AI Provider Webhook] -->|POST /webhooks/voice| S[HMAC-SHA256 + Replay Guard]
+    S --> I[SQLite Idempotency Ledger]
+    I -->|Duplicate| D[Return Cached Record + Increment Dedup Counter]
+    I -->|New Call| T[Multi-Factor Triage Engine]
+    R[config/triage_rules.json] --> T
+    T --> M[Routing Decision + SLA Target]
+    M --> C[CRMAdapter]
+    M --> P[DispatchAdapter]
+    M --> K[CalendarAdapter]
+    I --> UI[Web Operations Console /]
+    I --> PM[Prometheus /metrics]
 ```
 
-## Setup
+## Key Capabilities
+
+- **Webhook Security (`security.py`)**: Constant-time HMAC-SHA256 verification over `{timestamp}.{raw_body}` with configurable replay window protection.
+- **Idempotency Ledger (`store.py`)**: Thread-safe SQLite call ledger (`:memory:` or disk-backed) that guarantees duplicate webhook retries never double-page dispatch or duplicate CRM records.
+- **Explainable Multi-Factor Triage (`triage.py`)**: Rule-driven scoring engine (`config/triage_rules.json`) evaluating emergency signals, escalation requests, booking intent, caller engagement duration, spam patterns, and after-hours multipliers. Outputs one of five routing decisions (`EMERGENCY_DISPATCH`, `PRIORITY_CALLBACK`, `HUMAN_ESCALATION`, `STANDARD_BOOKING`, `SPAM_FILTER`) with an SLA target and step-by-step scoring trace.
+- **Interactive Web Operations Console (`/`)**: Zero-build dark-mode dashboard with live KPI cards, one-click synthetic call simulators, and expandable JSON routing traces.
+- **Observability (`/healthz`, `/metrics`)**: Health probe and Prometheus-compatible counter and gauge exposition.
+
+## API Endpoints
+
+| Method | Path | Description |
+| --- | --- | --- |
+| `GET` | `/` | Interactive Web Operations Console |
+| `POST` | `/webhooks/voice` | Receive and route an AI voice webhook (HMAC-verified when `VOICE_WEBHOOK_SECRET` is set) |
+| `POST` | `/api/simulate` | Trigger a realistic synthetic call scenario (`emergency`, `standard`, `after_hours`, `escalation`, `spam`) |
+| `GET` | `/api/calls` | List processed calls with optional `decision` filter and `limit` |
+| `GET` | `/api/calls/{call_id}` | Retrieve a single call record with full scoring trace and adapter actions |
+| `GET` | `/api/stats` | JSON snapshot of KPI counters and decision breakdown |
+| `GET` | `/healthz` | Service health and ledger status |
+| `GET` | `/metrics` | Prometheus text-format metrics |
+
+## Open-Core Boundary
+
+This public repository ships the complete routing engine, security primitives, idempotency ledger, observability endpoints, and interactive dashboard with deterministic mock adapters (`adapters/mock.py`).
+
+Proprietary production assets are kept outside the public core behind the abstract interfaces in `adapters/base.py` and stubbed in `adapters/enterprise_stub.py`:
+
+- Live CRM OAuth/API sync connectors and custom pipeline field mappings
+- Live SMS, voice transfer, and on-call paging dispatch providers
+- Real-time technician territory and calendar slot reservation integrations
+- Vertical-specific voice AI system prompts and objection-handling playbooks
+
+## Quickstart
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env
-uvicorn app:app --reload
+PYTHONPATH=src uvicorn voice_router.api:app --reload --port 8000
 ```
 
-Send the sample call:
+Open `http://localhost:8000` to use the Operations Console, or run the test suite:
 
 ```bash
-curl -X POST http://127.0.0.1:8000/webhooks/bland \
-  -H "Content-Type: application/json" \
-  --data @sample_webhook.json
+PYTHONPATH=src pytest -v
 ```
 
-Then look at the escalation queue:
+Or run with Docker:
 
 ```bash
-curl http://127.0.0.1:8000/escalations
+docker compose up --build
 ```
-
-## Example response
-
-The sample call is a caller reporting a leaking water heater who wants a repair today. Because it mentions a leak, it is treated as an emergency and sent to a person.
-
-```json
-{
-  "duplicate": false,
-  "call_id": "demo-call-0001",
-  "route": "human_escalation",
-  "lead": {
-    "name": "Dana",
-    "intent": "emergency",
-    "urgency": "urgent",
-    "score": 90,
-    "reasons": [
-      "intent 'emergency' matched 'leaking'",
-      "phone number on file",
-      "email captured",
-      "name captured",
-      "service mentioned: 'repair'",
-      "call lasted a minute or more",
-      "emergency calls always go to a person"
-    ]
-  }
-}
-```
-
-## Tuning
-
-- Intent and urgency keywords live in `INTENT_KEYWORDS`, `SERVICE_KEYWORDS` and `URGENCY_KEYWORDS` at the top of `app.py`. Change the lists to fit the business.
-- `QUALIFIED_THRESHOLD` in `.env` sets the score a lead needs to count as qualified.
-- To connect a real CRM or calendar, replace the body of `push_to_crm`, `create_booking_request` and `notify_on_call`. Keep the idempotency key so retries stay safe.
-
-## Tests
-
-```bash
-pytest -q
-```
-
-The tests cover routing for each intent, retries, signature checks, bad payloads, and making sure the agent's speech does not drive intent.
-
-## Notes on going to production
-
-- Move processed calls from SQLite to Postgres if more than one instance runs.
-- Put the service behind HTTPS and always set the webhook secret.
-- Keep a person in the loop for anything urgent. The router flags those calls, it does not decide how to handle them.
-
-## License
-
-MIT

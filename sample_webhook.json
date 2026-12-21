@@ -1,31 +1,14 @@
 {
-  "call_id": "demo-call-0001",
-  "from": "caller-demo-0142",
-  "to": "line-demo-0100",
-  "call_length": 2.4,
-  "completed": true,
-  "concatenated_transcript": "assistant: Thanks for calling, how can I help? user: Hi, this is Dana. My water heater is leaking and I need someone out today. Can you schedule a repair?",
-  "transcripts": [
-    {
-      "user": "assistant",
-      "text": "Thanks for calling, how can I help?"
-    },
-    {
-      "user": "user",
-      "text": "Hi, this is Dana. My water heater is leaking and I need someone out today."
-    },
-    {
-      "user": "assistant",
-      "text": "I'm sorry to hear that. Can I get your email?"
-    },
-    {
-      "user": "user",
-      "text": "Sure, it's dana@example.com. Can you schedule a repair?"
-    }
-  ],
-  "summary": "Caller reports a leaking water heater and wants a repair scheduled today.",
-  "variables": {
-    "name": "Dana",
-    "email": "dana@example.com"
+  "call_id": "call-demo-2026-001",
+  "caller_name": "Jordan Rivera",
+  "caller_phone": "+1-555-0104",
+  "caller_email": "jordan.rivera@example.com",
+  "service_zip": "33602",
+  "call_duration_seconds": 118,
+  "transcript": "We have a burst pipe under the main panel and water everywhere, flooding the hallway. Need emergency help right now.",
+  "received_at": "2026-12-21T23:15:00Z",
+  "metadata": {
+    "source": "voice-ai-webhook",
+    "inbound_line": "+1-555-0100"
   }
 }

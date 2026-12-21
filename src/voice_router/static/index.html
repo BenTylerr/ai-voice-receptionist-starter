@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Voice Receptionist | Operations Console</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --panel: #131a26;
+      --panel-2: #192233;
+      --border: #25324a;
+      --text: #e6edf7;
+      --muted: #8ea0bc;
+      --accent: #38bdf8;
+      --red: #f87171;
+      --amber: #fbbf24;
+      --green: #34d399;
+      --purple: #a78bfa;
+      --slate: #94a3b8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 20px 60px; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 16px; border-bottom: 1px solid var(--border); padding-bottom: 18px; margin-bottom: 24px;
+    }
+    h1 { margin: 0; font-size: 1.45rem; letter-spacing: -0.02em; }
+    .sub { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;
+      border-radius: 999px; font-size: 0.78rem; font-weight: 600;
+      background: rgba(56, 189, 248, 0.14); color: var(--accent); border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+    .kpis {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px; margin-bottom: 24px;
+    }
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px;
+    }
+    .kpi-label { color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; }
+    .kpi-value { font-size: 1.85rem; font-weight: 700; margin-top: 6px; }
+    .sim-bar {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 22px;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px;
+    }
+    .sim-title { font-weight: 600; font-size: 0.9rem; margin-right: 6px; color: var(--muted); }
+    button {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      padding: 8px 13px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.84rem;
+      transition: border-color 0.15s, transform 0.1s;
+    }
+    button:hover { border-color: var(--accent); transform: translateY(-1px); }
+    button.btn-emg { border-color: rgba(248, 113, 113, 0.5); color: var(--red); }
+    button.btn-std { border-color: rgba(52, 211, 153, 0.5); color: var(--green); }
+    button.btn-ah  { border-color: rgba(251, 191, 36, 0.5); color: var(--amber); }
+    button.btn-esc { border-color: rgba(167, 139, 250, 0.5); color: var(--purple); }
+    button.btn-spm { border-color: rgba(148, 163, 184, 0.45); color: var(--slate); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { color: var(--muted); font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.05em; }
+    .pill {
+      display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.74rem; font-weight: 700;
+    }
+    .EMERGENCY_DISPATCH { background: rgba(248,113,113,0.16); color: var(--red); }
+    .PRIORITY_CALLBACK  { background: rgba(251,191,36,0.16); color: var(--amber); }
+    .STANDARD_BOOKING   { background: rgba(52,211,153,0.16); color: var(--green); }
+    .HUMAN_ESCALATION   { background: rgba(167,139,250,0.16); color: var(--purple); }
+    .SPAM_FILTER        { background: rgba(148,163,184,0.16); color: var(--slate); }
+    pre {
+      background: #090d14; border: 1px solid var(--border); border-radius: 8px; padding: 12px;
+      overflow-x: auto; font-size: 0.78rem; color: #cbd5e1; margin: 8px 0 0;
+    }
+    .empty { text-align: center; padding: 32px; color: var(--muted); }
+    .trace-btn { padding: 4px 9px; font-size: 0.76rem; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>AI Voice Receptionist &amp; Dispatch Engine</h1>
+        <div class="sub">Open-core webhook triage, HMAC verification, idempotency ledger, and pluggable dispatch routing</div>
+      </div>
+      <div class="badge">Live Ops Console | Open-Core v2.0</div>
+    </header>
+
+    <section class="kpis">
+      <div class="card">
+        <div class="kpi-label">Total Calls Processed</div>
+        <div class="kpi-value" id="kpi-total">0</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Emergency Dispatches</div>
+        <div class="kpi-value" style="color: var(--red);" id="kpi-emergency">0</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Avg Triage Latency</div>
+        <div class="kpi-value" style="color: var(--accent);" id="kpi-latency">0.0 ms</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Dedup Hits Blocked</div>
+        <div class="kpi-value" style="color: var(--green);" id="kpi-dedup">0</div>
+      </div>
+    </section>
+
+    <section class="sim-bar">
+      <span class="sim-title">Simulate Incoming Call:</span>
+      <button class="btn-emg" onclick="simulate('emergency')">Emergency Dispatch</button>
+      <button class="btn-std" onclick="simulate('standard')">Standard Booking</button>
+      <button class="btn-ah"  onclick="simulate('after_hours')">After-Hours Priority</button>
+      <button class="btn-esc" onclick="simulate('escalation')">Human Escalation</button>
+      <button class="btn-spm" onclick="simulate('spam')">Spam Filter</button>
+      <button onclick="refreshAll()" style="margin-left:auto;">Refresh</button>
+    </section>
+
+    <section class="card" style="padding: 0; overflow: hidden;">
+      <table>
+        <thead>
+          <tr>
+            <th>Call ID</th>
+            <th>Caller</th>
+            <th>Decision</th>
+            <th>Score / SLA</th>
+            <th>Actions</th>
+            <th>Trace</th>
+          </tr>
+        </thead>
+        <tbody id="calls-body">
+          <tr><td colspan="6" class="empty">No calls yet. Click a simulation button above or POST to /webhooks/voice.</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </div>
+
+  <script>
+    async function simulate(scenario) {
+      await fetch('/api/simulate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ scenario })
+      });
+      await refreshAll();
+    }
+
+    function toggleTrace(id) {
+      const el = document.getElementById('trace-' + id);
+      if (el) el.classList.toggle('hidden');
+    }
+
+    async function refreshAll() {
+      const [statsRes, callsRes] = await Promise.all([
+        fetch('/api/stats'),
+        fetch('/api/calls?limit=30')
+      ]);
+      const stats = await statsRes.json();
+      const calls = await callsRes.json();
+
+      document.getElementById('kpi-total').textContent = stats.total_calls;
+      document.getElementById('kpi-emergency').textContent = stats.decisions.EMERGENCY_DISPATCH || 0;
+      document.getElementById('kpi-latency').textContent = stats.avg_latency_ms.toFixed(2) + ' ms';
+      document.getElementById('kpi-dedup').textContent = stats.dedup_hits;
+
+      const tbody = document.getElementById('calls-body');
+      if (!calls.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="empty">No calls yet. Click a simulation button above or POST to /webhooks/voice.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = calls.map(c => {
+        const actions = c.actions.length
+          ? c.actions.map(a => a.adapter + ': ' + a.action).join('<br>')
+          : '<span style="color:var(--muted)">Suppressed</span>';
+        const traceJson = JSON.stringify({ triage: c.triage, actions: c.actions, transcript: c.transcript }, null, 2)
+          .replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        return `
+          <tr>
+            <td><code>${c.call_id}</code></td>
+            <td><strong>${c.caller_name}</strong><br><span style="color:var(--muted);font-size:0.8rem">${c.caller_phone}</span></td>
+            <td><span class="pill ${c.triage.decision}">${c.triage.decision}</span></td>
+            <td><strong>${c.triage.urgency_score}</strong>/100<br><span style="color:var(--muted);font-size:0.8rem">SLA: ${c.triage.sla_minutes}m</span></td>
+            <td style="font-size:0.82rem">${actions}</td>
+            <td><button class="trace-btn" onclick="toggleTrace('${c.call_id}')">Inspect</button></td>
+          </tr>
+          <tr id="trace-${c.call_id}" class="hidden">
+            <td colspan="6"><pre>${traceJson}</pre></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    refreshAll();
+  </script>
+</body>
+</html>
