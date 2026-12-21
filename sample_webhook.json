@@ -1,0 +1,31 @@
+{
+  "call_id": "demo-call-0001",
+  "from": "caller-demo-0142",
+  "to": "line-demo-0100",
+  "call_length": 2.4,
+  "completed": true,
+  "concatenated_transcript": "assistant: Thanks for calling, how can I help? user: Hi, this is Dana. My water heater is leaking and I need someone out today. Can you schedule a repair?",
+  "transcripts": [
+    {
+      "user": "assistant",
+      "text": "Thanks for calling, how can I help?"
+    },
+    {
+      "user": "user",
+      "text": "Hi, this is Dana. My water heater is leaking and I need someone out today."
+    },
+    {
+      "user": "assistant",
+      "text": "I'm sorry to hear that. Can I get your email?"
+    },
+    {
+      "user": "user",
+      "text": "Sure, it's dana@example.com. Can you schedule a repair?"
+    }
+  ],
+  "summary": "Caller reports a leaking water heater and wants a repair scheduled today.",
+  "variables": {
+    "name": "Dana",
+    "email": "dana@example.com"
+  }
+}
